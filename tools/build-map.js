@@ -35,5 +35,18 @@ const out = {
   start: pt(START),
   pos: Object.fromEntries(ONSEN.map(o => [o.id, pt(o)])),
 };
+{ // 近すぎる ピンを おしあう(本当の 場所から 少しだけ ずれる)
+  const ids = Object.keys(out.pos), P2 = ids.map(id => out.pos[id].slice()), MIN = 24;
+  const orig = P2.map(p => p.slice());
+  for (let it = 0; it < 400; it++) {
+    let moved = false;
+    for (let i = 0; i < P2.length; i++) for (let j = i + 1; j < P2.length; j++) {
+      const dx = P2[j][0] - P2[i][0], dy = P2[j][1] - P2[i][1], d = Math.hypot(dx, dy) || 0.01;
+      if (d < MIN) { const k = (MIN - d) / 2 / d; P2[i][0] -= dx * k; P2[i][1] -= dy * k; P2[j][0] += dx * k; P2[j][1] += dy * k; moved = true; }
+    }
+    if (!moved) break;
+  }
+  ids.forEach((id, i) => { out.pos[id] = P2[i].map(v => Math.round(v * 10) / 10); const m = Math.hypot(P2[i][0] - orig[i][0], P2[i][1] - orig[i][1]); if (m > 3) console.log('ずらした', id, m.toFixed(1)); });
+}
 fs.writeFileSync(path.join(__dirname, '../src/mapdata.js'), '// tools/build-map.js が作る(手で直さない)\nconst MAP = ' + JSON.stringify(out) + ';\n');
 console.log('map', W, H, 'land', land.length, 'borders', borders.length);

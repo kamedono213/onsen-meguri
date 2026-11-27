@@ -4,6 +4,10 @@ const ACTION_THEMES = {
   oni: { sky: ['#ffb36b', '#ffe6a8'], ground: '#a8865a', top: '#d9c08a', enemy: '👹', deco: '♨️', name: '地獄谷' },
   night: { sky: ['#1c2350', '#3b3f7a'], ground: '#5a4a3a', top: '#8a7458', enemy: '👻', deco: '🏮', name: 'ガス灯の まち' },
   gold: { sky: ['#ffcf8a', '#fff0d0'], ground: '#9a5c2e', top: '#c98a4a', enemy: '🐒', deco: '🏯', name: '金泉の 山' },
+  volcano: { sky: ['#ffb08a', '#ffe0c8'], ground: '#6a5a50', top: '#9a8a78', enemy: '🔥', deco: '🌋', name: 'かざんの ふもと' },
+  snow: { sky: ['#bcd8ff', '#f0f6ff'], ground: '#c8d4e0', top: '#ffffff', enemy: '☃️', deco: '🌲', name: 'じゅひょうの やま' },
+  steps: { sky: ['#ffd08a', '#fff0d0'], ground: '#9a8a7a', top: '#c8b8a0', enemy: '🐈', deco: '🏮', name: 'いしだんの まち' },
+  gorge: { sky: ['#9fd0ff', '#e8f4ff'], ground: '#6a7a5a', top: '#8fae6a', enemy: '🐒', deco: '🚃', name: 'くろべきょうこく' },
   dogo: { sky: ['#8ec5ff', '#e6f3ff'], ground: '#7a6a5a', top: '#b0a080', enemy: '🐗', deco: '🏛️', name: '道後の 石だたみ' },
 };
 GAME_IMPL.action = (opt, end) => {

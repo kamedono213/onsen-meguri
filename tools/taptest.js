@@ -20,11 +20,11 @@ const pw = require('C:/Users/user/Desktop/自作ゲーム/2_カードゲーム/D
   await p.tap('#leave-confirm [data-a=yes]'); await p.waitForTimeout(300);
   await p.tap('#sg'); await p.waitForTimeout(200); await p.tap('#start'); await p.waitForTimeout(500);
   await cover('treasure');
-  await p.evaluate(() => playGame(ONSEN[1])); await p.waitForTimeout(500);
+  await p.evaluate(() => playGame(ONSEN.find(o => o.id === 'noboribetsu'))); await p.waitForTimeout(500);
   const y0 = await p.evaluate(() => 0);
   await p.tap('.abtn.jump'); await p.waitForTimeout(150);
   await cover('action');
-  await p.evaluate(() => playGame(ONSEN[2])); await p.waitForTimeout(300);
+  await p.evaluate(() => playGame(ONSEN.find(o => o.id === 'akan'))); await p.waitForTimeout(300);
   await p.tap('.mcard[data-i="0"]'); await p.waitForTimeout(400);
   console.log('カードが めくれた:', await p.evaluate(() => document.querySelector('.mcard[data-i="0"]').classList.contains('is-open')));
   await p.evaluate(() => { S.done.jozankei = { quiz: true, game: 2 }; save(); onsenScreen('jozankei'); }); await p.waitForTimeout(200);
@@ -32,5 +32,10 @@ const pw = require('C:/Users/user/Desktop/自作ゲーム/2_カードゲーム/D
   await p.tap('#ok'); await p.waitForTimeout(300); console.log('入浴→アルバム:', await p.textContent('.page h2'));
   await p.tap('#back'); await p.waitForTimeout(300); await cover('map2');
   console.log('つぎの 温泉:', await p.textContent('.mapfoot'));
+  await p.tap('#back'); await p.waitForTimeout(300); await cover('title2');
+  await p.tap('#keep'); await p.waitForTimeout(300); await cover('keep');
+  await p.tap('#back'); await p.waitForTimeout(300); await p.tap('#cred'); await p.waitForTimeout(300); console.log('しゃしん:', (await p.textContent('.credits')).slice(0, 30));
+  await p.tap('#back'); await p.waitForTimeout(300); await p.tap('#alb'); await p.waitForTimeout(300); await cover('album');
+  console.log('写真の 読みこみ:', await p.evaluate(() => [...document.querySelectorAll('.realph')].map(i => i.complete && i.naturalWidth > 0)));
   console.log(errs.length ? errs : 'エラーなし'); await b.close();
 })();

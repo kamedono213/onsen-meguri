@@ -21,6 +21,18 @@ function sceneSvg(o, withKids = false) {
     <text x="34" y="44" font-size="30">${o.mark}</text>
   </svg>`;
 }
+// 本物の 温泉地の 写真(Wikimedia Commons)。なければ 絵
+function photoHtml(o, kids = false) {
+  return PHOTO[o.id] ? `<img class="realph" src="img/photo/${o.id}.jpg" alt="${esc(o.name)}の 写真" loading="lazy">` : sceneSvg(o, kids);
+}
+const creditOf = o => PHOTO[o.id] ? `写真: ${esc(PHOTO[o.id].artist)} / ${esc(PHOTO[o.id].license)}(Wikimedia Commons)` : '';
+function creditScreen() {
+  show(`<div class="phead"><button id="back" class="btn sm" data-noconfirm>← タイトル</button><b>しゃしんに ついて</b></div>
+    <p class="kn">アルバムの 写真は Wikimedia Commons の 写真を、それぞれの ライセンスに したがって 使っています(小さく してあります)。</p>
+    <div class="credits">${ONSEN.filter(o => PHOTO[o.id]).map(o => `<p><b>${esc(o.name)}</b><br><small data-nofuri>${esc(PHOTO[o.id].artist)} / ${esc(PHOTO[o.id].license)}<br><a href="${esc(PHOTO[o.id].page)}" target="_blank" rel="noopener">${esc(PHOTO[o.id].file)}</a></small></p>`).join('')}</div>
+    <p class="kn">地図: Natural Earth(パブリックドメイン)</p>`, 'is-page');
+  $('#back').onclick = () => titleScreen();
+}
 const stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 // ===== タイトル
@@ -34,10 +46,14 @@ function titleScreen() {
     <div class="prog">入った 温泉 <b>${n}</b> / ${ONSEN.length}</div>
     <button class="btn main big" id="go">🗾 ${n ? 'つづきから 旅する' : '旅に 出る'}</button>
     <div class="row2"><button class="btn" id="alb">📖 アルバム</button><button class="btn" id="ach">🏅 じっせき</button></div>
+    <p class="tlinks"><a href="#" id="keep" class="${S.id ? '' : 'is-warn'}">${S.id ? '☁️ ID「<span data-nofuri>' + esc(S.id) + '</span>」で ほぞん中' : '💾 きろくを ネットにも ほぞんする'}</a><a href="#" id="upd">🔄 こうしん</a><a href="#" id="cred">📷 しゃしん</a></p>
   </div>`, 'is-title');
   $('#go').onclick = () => { SE.play('start'); mapScreen(); };
   $('#alb').onclick = () => { SE.play('select'); albumScreen(); };
   $('#ach').onclick = () => { SE.play('select'); achScreen(); };
+  $('#keep').onclick = e => { e.preventDefault(); SE.play('select'); keepScreen(); };
+  $('#upd').onclick = e => { e.preventDefault(); appUpdate(); };
+  $('#cred').onclick = e => { e.preventDefault(); SE.play('select'); creditScreen(); };
 }
 
 // ===== 地図
@@ -48,7 +64,7 @@ function mapScreen(focusId) {
   const focus = focusId || S.at || (nextI >= 0 ? ONSEN[nextI].id : ONSEN[0].id);
   const pts = [MAP.start, ...ONSEN.map(o => MAP.pos[o.id])];
   show(`<div class="maphead"><button id="back" class="btn sm" data-noconfirm>← タイトル</button><b>日本地図</b><span class="mtools"><button class="btn sm" id="zoom">${mapZoom > 1 ? '🔍 ぜんたい' : '🔍 大きく'}</button></span></div>
-    <div class="mapview" id="mv"><div class="mapin" id="mi" style="width:${MAP.w * mapZoom}px;height:${MAP.h * mapZoom}px">
+    <div class="mapview" id="mv"><div class="mapin ${mapZoom < 1 ? 'is-small' : ''}" id="mi" style="width:${MAP.w * mapZoom}px;height:${MAP.h * mapZoom}px">
       <svg viewBox="0 0 ${MAP.w} ${MAP.h}" width="100%" height="100%" aria-hidden="true">
         <rect width="${MAP.w}" height="${MAP.h}" fill="#9fd3f0"/>
         <path d="${MAP.land}" fill="#f4ecd2" stroke="#9a8a62" stroke-width="${1.2 / mapZoom}"/>
@@ -57,7 +73,7 @@ function mapScreen(focusId) {
       </svg>
       <div class="pin start" style="left:${MAP.start[0] * mapZoom}px;top:${MAP.start[1] * mapZoom}px"><span class="dot">🏁</span><span class="pl">札幌 スタート</span></div>
       ${ONSEN.map((o, i) => { const p = MAP.pos[o.id], st = cleared(o.id) ? 'is-done' : unlocked(i) ? 'is-open' : 'is-lock';
-        return `<button class="pin ${st}" data-id="${o.id}" style="left:${p[0] * mapZoom}px;top:${p[1] * mapZoom}px" aria-label="${esc(o.name)}"><span class="dot">${cleared(o.id) ? '♨️' : unlocked(i) ? '♨' : '🔒'}</span>${st !== 'is-lock' ? `<span class="pl ${LABEL_LEFT.has(o.id) ? 'left' : ''}">${esc(o.name.replace(/温泉郷?$/, ''))}</span>` : ''}</button>`; }).join('')}
+        return `<button class="pin ${st}" data-id="${o.id}" style="left:${p[0] * mapZoom}px;top:${p[1] * mapZoom}px" aria-label="${esc(o.name)}"><span class="dot">${cleared(o.id) ? '♨️' : unlocked(i) ? '♨' : '🔒'}</span>${st === 'is-open' ? `<span class="pl ${LABEL_LEFT.has(o.id) ? 'left' : ''}">${esc(o.name.replace(/温泉郷?$/, ''))}</span>` : ''}</button>`; }).join('')}
       <canvas class="mhero" id="mh" width="60" height="70"></canvas>
     </div></div>
     <div class="mapfoot">${nextI >= 0 ? `つぎの 温泉: <b>${esc(ONSEN[nextI].name)}</b>(${esc(ONSEN[nextI].pref)})` : 'ぜんぶの 温泉を めぐった！ すごい！'}</div>`, 'is-map');
@@ -198,7 +214,7 @@ function bathScreen(o) {
   S.at = o.id; save(); bump('baths'); checkAch();
   SE.play('perfect');
   const words = ['ふぅ〜、いい湯だな〜', 'あったまる〜', 'ごくらく ごくらく〜', 'ぽかぽか〜'];
-  show(`<div class="bath">${sceneSvg(o, true)}
+  show(`<div class="bath"><div class="bphoto">${photoHtml(o, true)}<span class="steam"></span></div>
     <p class="say">「${words[Math.floor(Math.random() * words.length)]}」</p>
     <p>${esc(o.name)}に 入った！${first ? '<br><b>アルバムに 新しい ページが ふえた！</b>' : ''}</p>
     <button class="btn main big" id="ok">${first ? '📖 アルバムを 見る' : '地図に もどる'}</button></div>`, 'is-page');
@@ -210,7 +226,7 @@ function albumScreen() {
   const n = ONSEN.filter(o => cleared(o.id)).length;
   show(`<div class="phead"><button id="back" class="btn sm" data-noconfirm>← タイトル</button><b>旅の アルバム</b><span class="pref">${n}/${ONSEN.length}</span></div>
     <div class="album">${ONSEN.map((o, i) => cleared(o.id)
-      ? `<button class="acard" data-id="${o.id}">${sceneSvg(o, true)}<b>${esc(o.name)}</b><small>${esc(S.done[o.id].date)}</small></button>`
+      ? `<button class="acard" data-id="${o.id}">${photoHtml(o, true)}<b>${esc(o.name)}</b><small>${esc(S.done[o.id].date)}</small></button>`
       : `<div class="acard is-empty"><div class="q">？</div><b>${unlocked(i) ? esc(o.name) : '？？？'}</b><small>${unlocked(i) ? 'まだ 入っていない' : ''}</small></div>`).join('')}</div>`, 'is-page');
   $('#back').onclick = () => titleScreen();
   document.querySelector('.album').addEventListener('click', e => { const b = e.target.closest('.acard[data-id]'); if (b) { SE.play('select'); pageScreen(ONSEN.find(o => o.id === b.dataset.id), albumScreen); } });
@@ -219,12 +235,13 @@ function pageScreen(o, back, isNew = false) {
   const d = S.done[o.id], g = GAMES[o.game.type];
   show(`<div class="phead"><button id="back" class="btn sm" data-noconfirm>← もどる</button><b>旅の アルバム</b><span class="pref">${ONSEN.indexOf(o) + 1}ページ</span></div>
     <article class="page ${isNew ? 'is-new' : ''}">
-      <div class="photo">${sceneSvg(o, true)}<span class="date">${esc(d.date)}</span></div>
+      <div class="photo">${photoHtml(o, true)}<span class="date">${esc(d.date)}</span></div>
       <h2>${esc(o.name)}</h2><p class="yomi">${esc(o.yomi)}・${esc(o.pref)}</p>
       <p class="memo">${esc(o.memo)}</p>
       <h3>おぼえた こと</h3>
       <ul>${o.quiz.map(q => `<li>${esc(q[5])}</li>`).join('')}</ul>
       <div class="pstat"><span>${g.icon} ${esc(g.name)} ${stars(S.best[o.id] || d.game || 1)}</span><span>♨️ 入った 回数 ${d.visits || 1}</span></div>
+      ${PHOTO[o.id] ? `<p class="pcred" data-nofuri>${creditOf(o)}</p>` : ''}
     </article>`, 'is-page');
   $('#back').onclick = back;
 }
@@ -232,13 +249,21 @@ function pageScreen(o, back, isNew = false) {
 // ===== 実績
 const ACH = [
   ['first', '🎉', 'はじめての 温泉', '温泉に 1つ 入る', () => countDone() >= 1],
-  ['hokkaido', '🐻', '北海道の 湯', '定山渓と 登別に 入る', () => ['jozankei', 'noboribetsu'].every(cleared)],
-  ['tohoku', '🍎', '東北の 湯', '酸ヶ湯・乳頭・銀山に 入る', () => ['sukayu', 'nyuto', 'ginzan'].every(cleared)],
+  ['hokkaido', '🐻', '北海道の 湯', '北海道の 温泉 4つに ぜんぶ 入る', () => ONSEN.filter(o => o.pref === '北海道').every(o => cleared(o.id))],
+  ['tohoku', '🍎', '東北の 湯', '東北の 温泉 7つに ぜんぶ 入る', () => ['sukayu', 'namari', 'nyuto', 'naruko', 'ginzan', 'zao', 'iizaka'].every(cleared)],
+  ['kanto', '🗼', '関東の 湯', '那須湯本・伊香保・草津・箱根に 入る', () => ['nasu', 'ikaho', 'kusatsu', 'hakone'].every(cleared)],
+  ['chubu', '🏔️', '中部の 湯', '越後湯沢・野沢・渋・宇奈月・山中・下呂・熱海に 入る', () => ['yuzawa', 'nozawa', 'shibu', 'unazuki', 'yamanaka', 'gero', 'atami'].every(cleared)],
+  ['kinki', '🦌', '近畿の 湯', '十津川・白浜・有馬・城崎に 入る', () => ['totsukawa', 'shirahama', 'arima', 'kinosaki'].every(cleared)],
+  ['chugoku', '🍑', '中国・四国の 湯', '三朝・湯原・祖谷・道後・玉造・湯田に 入る', () => ['misasa', 'yubara', 'iya', 'dogo', 'tamatsukuri', 'yuda'].every(cleared)],
+  ['animal', '🐾', 'どうぶつの 伝説', '鹿・白猿・白狐・白狼の 伝説の 温泉に 入る', () => ['nasu', 'namari', 'yuda', 'misasa'].every(cleared)],
+  ['basho', '🖌️', '芭蕉の 足あと', '芭蕉ゆかりの 飯坂・山中に 入る', () => ['iizaka', 'yamanaka'].every(cleared)],
   ['five', '🖐️', '5つの 温泉', '温泉に 5つ 入る', () => countDone() >= 5],
   ['sanmeisen', '🏆', '日本三名泉', '草津・下呂・有馬に 入る', () => ['kusatsu', 'gero', 'arima'].every(cleared)],
   ['ten', '🔟', '10の 温泉', '温泉に 10 入る', () => countDone() >= 10],
   ['sankoto', '📜', '日本三古湯', '道後・有馬・白浜に 入る', () => ['dogo', 'arima', 'shirahama'].every(cleared)],
-  ['kyushu', '🌋', '九州の 湯', '別府・黒川・指宿に 入る', () => ['beppu', 'kurokawa', 'ibusuki'].every(cleared)],
+  ['kyushu', '🌋', '九州の 湯', '九州の 温泉 7つに ぜんぶ 入る', () => ['beppu', 'yufuin', 'kurokawa', 'ureshino', 'unzen', 'kirishima', 'ibusuki'].every(cleared)],
+  ['twenty', '🎖️', '20の 温泉', '温泉に 20 入る', () => countDone() >= 20],
+  ['thirty', '🏅', '30の 温泉', '温泉に 30 入る', () => countDone() >= 30],
   ['all', '👑', '温泉マスター', 'ぜんぶの 温泉に 入る', () => countDone() >= ONSEN.length],
   ['quiz1', '💯', 'ぜんもん 正かい', 'ご当地クイズで 3もん ぜんぶ 正かい', () => (S.stats.quizPerfect || 0) >= 1],
   ['quiz10', '🎓', '温泉はかせ', 'ご当地クイズで ぜんもん正かいを 10回', () => (S.stats.quizPerfect || 0) >= 10],
@@ -246,6 +271,7 @@ const ACH = [
   ['alltypes', '🎮', 'ゲーム名人', '9しゅるい ぜんぶの ゲームを クリア', () => Object.keys(GAMES).every(k => S.stats['type:' + k])],
   ['allstar', '🌟', 'ゲームの 達人', '9しゅるい ぜんぶの ゲームで ★3つ', () => Object.keys(GAMES).every(k => (S.stats['type:' + k] || 0) >= 3)],
   ['bath30', '🛁', '温泉 だいすき', '温泉に のべ 30回 入る', () => (S.stats.baths || 0) >= 30],
+  ['cloud', '☁️', 'きろくを まもる', 'ID を きめて きろくを ネットに ほぞんする', () => !!S.id],
   ['play50', '🕹️', 'がんばりや', 'ゲームを 50回 あそぶ', () => (S.stats.plays || 0) >= 50],
 ];
 function countDone() { return ONSEN.filter(o => cleared(o.id)).length; }
@@ -258,8 +284,7 @@ function achScreen() {
     <div class="ach">${ACH.map(([id, icon, name, how]) => `<div class="arow ${S.ach[id] ? 'is-got' : ''}"><span class="ai">${S.ach[id] ? icon : '🔒'}</span><span><b>${esc(name)}</b><small>${esc(how)}${S.ach[id] ? `(${esc(S.ach[id])})` : ''}</small></span></div>`).join('')}</div>`, 'is-page');
   $('#back').onclick = () => titleScreen();
 }
-function toast(msg) {
+function toast(msg, ms = 2200) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.classList.add('out'), 2200); setTimeout(() => t.remove(), 2700);
+  document.body.appendChild(t); setTimeout(() => t.classList.add('out'), ms); setTimeout(() => t.remove(), ms + 500);
 }
-titleScreen();

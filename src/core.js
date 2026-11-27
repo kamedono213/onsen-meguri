@@ -1,22 +1,19 @@
 // ---------- 共通の部品: セーブ・画面・キャンバス・乱数
 const SAVE_KEY = 'onsen-meguri-v1';
-const S = (() => {
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; }
-  d = d || {};
-  d.done = d.done || {};      // 温泉地ごと: { quiz: true, game: 1〜3(ランク), date: 'YYYY-MM-DD', visits: n }
-  d.best = d.best || {};      // ゲームごとの いちばんの ランク
-  d.ach = d.ach || {};        // 実績: id → 日付
-  d.stats = d.stats || {};    // 数(実績用)
-  d.at = d.at || null;        // いま いる 温泉地(地図の キャラの 位置)
-  return d;
-})();
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても あそべる */ } }
+// done: 温泉地ごと { quiz, game(1〜3), date, visits } / best: ゲームの いちばんの ランク / ach: 実績 / stats: 数 / at: いま いる 温泉地
+// id・cloudAt: ID の クラウド保存(cloud.js)。t: さいごに 保存した 時刻
+const S_DEF = { v: 1, t: 0, id: null, cloudAt: 0, done: {}, best: {}, ach: {}, stats: {}, at: null };
+const fillSave = d => Object.assign(JSON.parse(JSON.stringify(S_DEF)), d && typeof d === 'object' ? d : {});
+let S = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { d = null; } return fillSave(d); })();
+function save() { S.t = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 保存できなくても あそべる */ } if (typeof CLOUD !== 'undefined') CLOUD.queue(); }
+// ブラウザが 勝手に 記録を 消さないように たのむ(できる ブラウザだけ)
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* なくても あそべる */ }
 function today() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
 function bump(k, n = 1) { S.stats[k] = (S.stats[k] || 0) + n; save(); }
 const cleared = id => !!(S.done[id] && S.done[id].date);
 const onsenIndex = id => ONSEN.findIndex(o => o.id === id);
-const unlocked = i => i === 0 || cleared(ONSEN[i - 1].id);
+// 前の 温泉に 入ったら 次が ひらく(入った 温泉は いつでも 行ける)
+const unlocked = i => i === 0 || cleared(ONSEN[i].id) || cleared(ONSEN[i - 1].id);
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

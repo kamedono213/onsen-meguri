@@ -151,7 +151,7 @@ GAME_IMPL.ski = (opt, end) => {
 
 // ===== たまごゆで(箱根の 黒たまご・別府の 地獄蒸し)
 GAME_IMPL.egg = (opt, end) => {
-  const lv = opt.lv, black = opt.onsen.id === 'hakone';
+  const lv = opt.lv, black = opt.onsen.id === 'hakone', eggName = { hakone: 'おおわくだにの くろたまご', beppu: 'じごくむしの たまご', unzen: 'うんぜんじごくの たまご' }[opt.onsen.id] || 'おんせんたまご';
   const goal = 6 + lv, time0 = 60, slots = lv >= 4 ? 6 : 4;
   const { box, hud } = gameFrame('たまごゆで');
   const [W, H] = pickSize(box), land = W > H;
@@ -189,7 +189,7 @@ GAME_IMPL.egg = (opt, end) => {
       if (p >= 0.8 && p <= 1.0) label(ctx, 'いまだ!', s.x, s.y - 48, 14, '#8f8');
     }
     for (const p of pops) label(ctx, p.s, p.x, p.y - 40 - (0.8 - p.t) * 30, 16, p.c);
-    label(ctx, black ? 'おおわくだにの くろたまご' : 'じごくむしの たまご', W / 2, 40, 20);
+    label(ctx, eggName, W / 2, 40, 20);
     label(ctx, 'みどりの ところで ひきあげよう', W / 2, 74, 14, '#ffe');
     hud.textContent = `⏱ ${Math.ceil(left)}  できた ${done}/${goal}  しっぱい ${burnt}/3`;
     if (done >= goal) { over = true; SE.play('clear'); return end({ win: true, rank: burnt === 0 ? 3 : burnt === 1 ? 2 : 1, note: `しっぱい ${burnt}こ` }); }
@@ -211,8 +211,8 @@ GAME_IMPL.egg = (opt, end) => {
 
 // ===== 外湯めぐり(迷路): ハンコを ぜんぶ あつめて、宿に もどる
 GAME_IMPL.maze = (opt, end) => {
-  const lv = opt.lv, N = lv >= 4 ? 11 : 9, C = 32, W = N * C, H = N * C;
   const goalN = opt.goal || 7;
+  const lv = opt.lv, N = lv >= 4 || goalN > 7 ? 11 : 9, C = 32, W = N * C, H = N * C;
   // あなほり法で 迷路を つくり、かべを すこし こわして 回り道を つくる
   const wall = Array.from({ length: N }, () => new Array(N).fill(true));
   const st0 = [[1, 1]]; wall[1][1] = false;
@@ -227,7 +227,7 @@ GAME_IMPL.maze = (opt, end) => {
   // ハンコの 場所: 行きどまりを 先に えらぶ
   const deg = ([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => !wall[y + dy][x + dx]).length;
   const spots = shuffle(open.filter(p => deg(p) === 1)).concat(shuffle(open.filter(p => deg(p) > 1))).slice(0, goalN);
-  const NAMES = opt.onsen.id === 'kinosaki' ? ['さとのゆ', 'じぞうゆ', 'やなぎゆ', 'いちのゆ', 'ごしょのゆ', 'まんだらゆ', 'こうのゆ'] : ['ろてんぶろ A', 'ろてんぶろ B', 'ろてんぶろ C'];
+  const NAMES = opt.onsen.game.names || (opt.onsen.id === 'kinosaki' ? ['さとのゆ', 'じぞうゆ', 'やなぎゆ', 'いちのゆ', 'ごしょのゆ', 'まんだらゆ', 'こうのゆ'] : ['ろてんぶろ A', 'ろてんぶろ B', 'ろてんぶろ C']);
   const stamps = spots.map((p, i) => ({ x: p[0], y: p[1], name: NAMES[i % NAMES.length], got: false }));
   const time0 = 60 + goalN * 6 - lv * 4;
   const { box, pad, hud } = gameFrame('外湯めぐり');

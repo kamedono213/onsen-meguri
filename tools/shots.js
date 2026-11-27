@@ -7,7 +7,7 @@ const SIZES = [['se-land', 667, 330], ['mid-land', 870, 400], ['se-port', 375, 5
 const which = process.argv[2] === 'webkit' ? pw.webkit : pw.chromium;
 (async () => {
   const b = await which.launch();
-  const ids = ['jozankei', 'noboribetsu', 'sukayu', 'nyuto', 'ginzan', 'kusatsu', 'nozawa', 'hakone', 'kinosaki', 'ibusuki'];
+  const ids = process.argv[3] === 'all' ? ['jozankei', 'noboribetsu', 'sukayu', 'nyuto', 'ginzan', 'kusatsu', 'nozawa', 'hakone', 'kinosaki', 'ibusuki', 'akan', 'toya', 'naruko', 'zao', 'iizaka', 'ikaho', 'shibu', 'unazuki', 'misasa', 'yubara', 'iya', 'ureshino', 'unzen', 'kirishima'] : ['akan', 'toya', 'naruko', 'zao', 'iizaka', 'ikaho', 'shibu', 'unazuki', 'misasa', 'yubara', 'iya', 'ureshino', 'unzen', 'kirishima'];
   const errors = [];
   for (const [name, w, h] of SIZES) {
     const p = await b.newPage({ viewport: { width: w, height: h } });
@@ -38,6 +38,10 @@ const which = process.argv[2] === 'webkit' ? pw.webkit : pw.chromium;
     await p.screenshot({ path: path.join(OUT, `${name}-album.png`) }); await fit('album');
     await p.evaluate(() => pageScreen(ONSEN[0], albumScreen)); await p.waitForTimeout(300);
     await p.screenshot({ path: path.join(OUT, `${name}-page.png`) }); await fit('page');
+    await p.evaluate(() => { S.done.jozankei.date = null; bathScreen(ONSEN[0]); }); await p.waitForTimeout(600);
+    await p.screenshot({ path: path.join(OUT, `${name}-bath.png`) }); await fit('bath');
+    await p.evaluate(() => keepScreen()); await p.screenshot({ path: path.join(OUT, `${name}-keep.png`) }); await fit('keep');
+    await p.evaluate(() => creditScreen()); await fit('credit');
     await p.evaluate(() => achScreen()); await p.screenshot({ path: path.join(OUT, `${name}-ach.png`) }); await fit('ach');
     await p.close();
   }
